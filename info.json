@@ -1,0 +1,10 @@
+{
+  "name": "fish-finder", 
+  "version": "0.1.0",
+  "title": "Fish Finder",
+  "author": "Don Boobleone",
+  "factorio_version": "2.0",
+  "dependencies": ["base >= 2.0.69"],
+  "space_travel_required": false,
+  "description": "A buoyant display that counts live fish in its range"
+}

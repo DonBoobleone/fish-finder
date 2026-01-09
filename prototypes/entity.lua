@@ -1,6 +1,9 @@
---- TODO
+--entity.lua
+--- TODO plans
 --- add sonar sound also eveyr 10 sec
 --- add sonar wave underwater smoke effect if possible in working_visualisations, otherwise as a scripted create entity smoke -- data stage solution is always preffered.
+--- 
+--- change graphics and increase footprint to 2x2 so 16 tile radius perfectly fits a chunk
 
 local hit_effects = require("__base__.prototypes.entity.hit-effects")
 local sounds = require("__base__.prototypes.entity.sounds")
@@ -20,11 +23,11 @@ local fish_finder_entity_locally_sourced =
     corpse = "display-panel-remnants",
     dying_explosion = "display-panel-explosion",
     factoriopedia_simulation = simulations.factoriopedia_display_panel,
-    collision_box = { { -0.29, -0.29 }, { 0.29, 0.29 } },
-    selection_box = { { -0.5, -0.65 }, { 0.5, 0.5 } },
+    collision_box = { { -0.9, -0.9 }, { 0.9, 0.9 } },
+    selection_box = { { -1, -1.3 }, { 1, 1 } },
     collision_mask = { layers = { object = true, train = true, ground_tile = true, lava_tile = true } },
     damaged_trigger_effect = hit_effects.entity(),
-    icon_draw_specification = { scale = 0.5, shift = util.by_pixel(0 , -8) },
+    icon_draw_specification = { scale = 1, shift = util.by_pixel(0 , -16) },
     radius_visualisation_specification = {
         distance = 16,
         sprite = {
@@ -47,43 +50,39 @@ local fish_finder_entity_locally_sourced =
 
     activity_led_light_offsets =
     {
-        { 0.296875,  -0.40625 },
-        { 0.25,      -0.03125 },
-        { -0.296875, -0.078125 },
-        { -0.21875,  -0.46875 }
+        { 0.59375,  -0.8125 },
+        { 0.5,      -0.0625 },
+        { -0.59375, -0.15625 },
+        { -0.4375,  -0.9375 }
     },
     activity_led_sprites = {
         north = util.draw_as_glow
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/combinator/activity-leds/constant-combinator-LED-N.png",
                 width = 14,
                 height = 12,
-                shift = util.by_pixel(9, -11.5)
+                shift = util.by_pixel(18, -23)
             },
         east = util.draw_as_glow
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/combinator/activity-leds/constant-combinator-LED-E.png",
                 width = 14,
                 height = 14,
-                shift = util.by_pixel(7.5, -0.5)
+                shift = util.by_pixel(15, -1)
             },
         south = util.draw_as_glow
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/combinator/activity-leds/constant-combinator-LED-S.png",
                 width = 14,
                 height = 16,
-                shift = util.by_pixel(-9, 2.5)
+                shift = util.by_pixel(-18, 5)
             },
         west = util.draw_as_glow
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/combinator/activity-leds/constant-combinator-LED-W.png",
                 width = 14,
                 height = 16,
-                shift = util.by_pixel(-7, -15)
+                shift = util.by_pixel(-14, -30)
             }
     },
 
@@ -91,13 +90,11 @@ local fish_finder_entity_locally_sourced =
         layers =
         {
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/display-panel/display-panel.png",
                 width = 128,
                 height = 128
             },
             {
-                scale = 0.5,
                 filename = "__base__/graphics/entity/display-panel/display-panel-shadow.png",
                 width = 128,
                 height = 128,
@@ -111,49 +108,49 @@ local fish_finder_entity_locally_sourced =
         { -- north
             shadow =
             {
-                red = util.by_pixel(-4, -7),
-                green = util.by_pixel(19, -7)
+                red = util.by_pixel(-8, -14),
+                green = util.by_pixel(38, -14)
             },
             wire =
             {
-                red = util.by_pixel(-11, -17.5),
-                green = util.by_pixel(12, -17.5)
+                red = util.by_pixel(-22, -35),
+                green = util.by_pixel(24, -35)
             }
         },
         { -- east
             shadow =
             {
-                red = util.by_pixel(26, -1),
-                green = util.by_pixel(26, 13)
+                red = util.by_pixel(52, -2),
+                green = util.by_pixel(52, 26)
             },
             wire =
             {
-                red = util.by_pixel(15.5, -14),
-                green = util.by_pixel(16.6, -0.5)
+                red = util.by_pixel(31, -28),
+                green = util.by_pixel(33.2, -1)
             }
         },
         { -- south
             shadow =
             {
-                red = util.by_pixel(18.5, 16.5),
-                green = util.by_pixel(-4, 16.5)
+                red = util.by_pixel(37, 33),
+                green = util.by_pixel(-8, 33)
             },
             wire =
             {
-                red = util.by_pixel(12, 6),
-                green = util.by_pixel(-11, 6)
+                red = util.by_pixel(24, 12),
+                green = util.by_pixel(-22, 12)
             }
         },
         { -- west
             shadow =
             {
-                red = util.by_pixel(-11.5, 9.5),
-                green = util.by_pixel(-11.5, -4)
+                red = util.by_pixel(-23, 19),
+                green = util.by_pixel(-23, -8)
             },
             wire =
             {
-                red = util.by_pixel(-16.5, -0.5),
-                green = util.by_pixel(-16.5, -14)
+                red = util.by_pixel(-33, -1),
+                green = util.by_pixel(-33, -28)
             }
         }
     }

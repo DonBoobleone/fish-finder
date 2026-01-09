@@ -1,10 +1,10 @@
 -- scripts.fish-counter.lua
--- Tracks fish-finder entities and updates their circuit output with fish count every ~10 seconds.
+-- Tracks fish-finder entities and updates their circuit output with fish count every ~10 seconds (rolling).
 
 local fish_entity_name = "fish"
 local fish_signal_name = "raw-fish"
 local radius = 16
-local check_interval = 599  -- Approx 10 seconds, prime to avoid stacking with round intervals
+local bucket_count = 60  -- 1-second cycle per entity, spread evenly
 
 -- Load the storage handler utility
 local storage_handler_lib = require("__fish-finder__.scripts.storage-handler")
@@ -12,6 +12,8 @@ local handler = storage_handler_lib.create_storage_handler {
     entity_name = "fish-finder",
     storage_prefix = "fish_finder"  -- Results in storage.fish_finder_entities
 }
+
+local buckets_key = handler.storage_prefix .. "_buckets"  -- storage.fish_finder_buckets
 
 -- This disables player interaction on the fish-finder combinator (no GUI, no manual signal changes)
 local function lock_fish_finder(entity)
@@ -106,35 +108,54 @@ local function check_fish_finder(unit_number, data)
     update_fish_signal(entity, fish_count)
 end
 
--- Global nth tick handler for all fish-finders
-local function on_nth_tick(event)
-    handler:initialize_storage()
+-- Rebuild bucket tables from currently valid entities
+local function rebuild_buckets()
+    storage[buckets_key] = storage[buckets_key] or {}
+    local buckets = storage[buckets_key]
+    -- Clear all buckets
+    for i = 1, bucket_count do
+        buckets[i] = buckets[i] or {}
+        for k in pairs(buckets[i]) do buckets[i][k] = nil end  -- full clear
+    end
+    -- Repopulate with valid entities
     for unit_number, data in handler:iterate_valid_entities() do
-        check_fish_finder(unit_number, data)
+        local bucket_id = (unit_number % bucket_count) + 1
+        buckets[bucket_id][unit_number] = true
     end
 end
 
 -- Handle entity creation events
 local function on_built(event)
     handler:initialize_storage()
-    local entity = event.created_entity or event.entity
-    if entity then
-        handler:register(entity)
-        lock_fish_finder(entity)  -- Lock immediately on build/revive/clone
-        -- Cache area on registration (static entities)
-        local data = storage[handler.entities_key][entity.unit_number]
-        if data then
-            compute_and_cache_area(data)
-        end
+    local entity = event.created_entity or event.entity or event.destination  -- covers built, robot, cloned
+    if not entity or entity.name ~= handler.entity_name then return end
+
+    handler:register(entity)
+    lock_fish_finder(entity)
+    -- Cache area on registration
+    local data = storage[handler.entities_key][entity.unit_number]
+    if data then
+        compute_and_cache_area(data)
     end
+    -- Add to bucket
+    local bucket_id = (entity.unit_number % bucket_count) + 1
+    storage[buckets_key] = storage[buckets_key] or {}
+    storage[buckets_key][bucket_id] = storage[buckets_key][bucket_id] or {}
+    storage[buckets_key][bucket_id][entity.unit_number] = true
 end
 
 -- Handle entity destruction events
 local function on_destroyed(event)
     handler:initialize_storage()
     local entity = event.entity
-    if entity and entity.name == handler.entity_name then
-        handler:unregister(entity.unit_number)
+    if not entity or entity.name ~= handler.entity_name then return end
+
+    local unit_number = entity.unit_number
+    handler:unregister(unit_number)
+    -- Remove from bucket
+    local bucket_id = (unit_number % bucket_count) + 1
+    if storage[buckets_key] and storage[buckets_key][bucket_id] then
+        storage[buckets_key][bucket_id][unit_number] = nil
     end
 end
 
@@ -146,7 +167,7 @@ local function lock_all_fish_finders()
     end
 end
 
--- Cache areas for all existing fish-finders (lazy, but pre-compute on init/config)
+-- Cache areas for all existing fish-finders
 local function cache_areas_for_all()
     handler:initialize_storage()
     for unit_number, data in handler:iterate_valid_entities() do
@@ -156,27 +177,47 @@ local function cache_areas_for_all()
     end
 end
 
+-- Rolling update on every tick (only processes ~1/600th of entities)
+script.on_event(defines.events.on_tick, function()
+    if not storage[buckets_key] then return end
+    local bucket_id = (game.tick % bucket_count) + 1
+    local bucket = storage[buckets_key][bucket_id]
+    if not bucket then return end
+
+    for unit_number in pairs(bucket) do
+        local data = handler:get_valid_data(unit_number)
+        if data then
+            check_fish_finder(unit_number, data)
+        else
+            -- Clean up stale bucket entry
+            bucket[unit_number] = nil
+        end
+    end
+end)
+
 -- Register events
 script.on_init(function()
     handler:initialize_storage()
     handler:scan_and_register()
-    lock_all_fish_finders()  -- Lock existing ones
-    cache_areas_for_all()  -- Pre-cache areas
+    lock_all_fish_finders()
+    cache_areas_for_all()
+    rebuild_buckets()
 end)
 
 script.on_configuration_changed(function()
     handler:initialize_storage()
     handler:scan_and_register()
-    lock_all_fish_finders()  -- Lock any new/changed ones
-    cache_areas_for_all()  -- Pre-cache areas for any new/changed
+    lock_all_fish_finders()
+    cache_areas_for_all()
+    rebuild_buckets()
 end)
 
 script.on_event({
     defines.events.on_built_entity,
     defines.events.on_robot_built_entity,
     defines.events.script_raised_built,
-    defines.events.script_raised_revive,  -- (revived entities)
-    defines.events.on_entity_cloned      -- (cloned entities)
+    defines.events.script_raised_revive,
+    defines.events.on_entity_cloned
 }, on_built)
 
 script.on_event({
@@ -185,5 +226,3 @@ script.on_event({
     defines.events.on_robot_mined_entity,
     defines.events.script_raised_destroy
 }, on_destroyed)
-
-script.on_nth_tick(check_interval, on_nth_tick)

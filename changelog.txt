@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 01. 09. 2026
+  Optimizations:
+    - Changed refresh rate 10 -> 1 sec
+    - Improved UPS cost for high number of entities.
+  Major Features:
+    - Changed entity size 1x1 -> 2x2 so it can be placed in exact center of chunks.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 12. 04. 2025
   Major Features:

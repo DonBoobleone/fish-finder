@@ -2,7 +2,6 @@
 -- Simple, robust tracker for static entities. Tracks by unit_number in storage.
 -- Usage: local handler = create_storage_handler(config)
 -- Config: {entity_name = "required-name", storage_prefix = "optional-prefix-for-storage-keys"}
--- Methods: initialize_storage(), register(entity), unregister(unit_number), scan_and_register(), iterate_valid_entities()
 
 local function create_storage_handler(config)
     config = config or {}
@@ -65,6 +64,32 @@ local function create_storage_handler(config)
             return nil
         end
         return data
+    end
+
+    -- Public method for getting valid data (used by rolling update)
+    function handler:get_valid_data(unit_number)
+        if not storage[self.entities_key] then return nil end
+        local data = storage[self.entities_key][unit_number]
+        if not data then return nil end
+
+        -- Lazy migration
+        if type(data) ~= "table" then
+            if data and data.valid then
+                data = { entity = data }
+                storage[self.entities_key][unit_number] = data
+            else
+                self:unregister(unit_number)
+                return nil
+            end
+        end
+
+        local entity = data.entity
+        if entity and entity.valid then
+            return data
+        else
+            self:unregister(unit_number)
+            return nil
+        end
     end
 
     -- Iterator over all valid tracked entities (pre-validates for simplicity, no coroutines)
